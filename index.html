@@ -139,7 +139,11 @@ header h1 span { color: var(--muted); font-weight: 450; }
 .mv .acts { grid-column: 2; display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 .mv .acts button { border: none; border-radius: 7px; padding: 7px 12px; font-size: 13.5px; font-weight: 600; }
 .mv .acts .play { background: var(--accent); color: #1c0e00; }
-.mv .acts .ban { background: var(--line); }
+.mv .acts .ban { background: var(--line); padding: 6px 10px; font-size: 13px; }
+.mv .acts.bans { align-items: center; gap: 6px; margin-top: 4px; }
+.mv .banlbl { font-size: 12.5px; color: var(--muted); }
+.mv .plus { color: var(--muted); font-weight: 450; }
+#sheet input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
 .empty { color: var(--muted); font-size: 14px; padding: 10px 2px; line-height: 1.45; }
 
 /* Settings sheet */
@@ -171,7 +175,9 @@ header h1 span { color: var(--muted); font-weight: 450; }
   .mv, .k, .cell { transition: background-color .12s, border-color .12s; }
 }
 
-@media (max-width: 420px) { header h1 span { display: none; } .hbtn { font-size: 13px; padding: 6px 9px; } }
+.hbtn { white-space: nowrap; }
+@media (max-width: 480px) { header h1 span { display: none; } }
+@media (max-width: 420px) { .hbtn { font-size: 13px; padding: 6px 9px; } }
 
 [hidden] { display: none !important; }
 </style>
@@ -206,6 +212,8 @@ header h1 span { color: var(--muted); font-weight: 450; }
     <div class="row"><h2>Настройки</h2><button class="done" id="done" type="button">Готово</button></div>
     <section><h3>Очки за буквы</h3><div id="vals"></div></section>
     <section class="row"><label for="bingo" style="flex:1">Бонус за все 7 фишек за ход</label><input id="bingo" type="number" inputmode="numeric" min="0"></section>
+    <section class="row"><label for="multi" style="flex:1">Несколько слов за один ход (как в правилах Эрудита)</label><input id="multi" type="checkbox"></section>
+    <section class="row"><label for="jokerFull" style="flex:1">Звёздочка приносит столько же очков, сколько буква</label><input id="jokerFull" type="checkbox"></section>
     <section>
       <h3>Свои слова</h3>
       <textarea id="extra" placeholder="Слова, которые игра принимает, а подсказчик не знает (через пробел)"></textarea>
@@ -217,7 +225,8 @@ header h1 span { color: var(--muted); font-weight: 450; }
     </section>
     <section>
       <h3>Как пользоваться</h3>
-      <p>Скриншот: сделайте снимок экрана в игре и нажмите «Скриншот» — поле и ваши фишки прочитаются сами, а ходы посчитаются сразу. Фишки, выставленные на поле, но ещё не сыгранные, попадут в руку. Буквы, в которых подсказчик не уверен, обведены красной рамкой: нажмите такую клетку и введите правильную букву. Исправления запоминаются, и с каждым скриншотом чтение точнее.</p>
+      <p>Скриншот: сделайте снимок экрана в игре и нажмите «Скриншот» — поле и ваши фишки прочитаются сами, а ходы посчитаются сразу. Последний ход соперника (тёмно-оранжевые фишки) остаётся на поле, а ваши выставленные, но не сыгранные фишки (светло-оранжевые) вернутся в руку. Звёздочка в углу фишки распознаётся как джокер. Буквы, в которых подсказчик не уверен, обведены красной рамкой: нажмите такую клетку и введите правильную букву. Исправления запоминаются, и с каждым скриншотом чтение точнее.</p>
+      <p>Ходы: число слева — сколько очков даст весь ход. По правилам Эрудита за один ход можно выложить несколько слов; тогда под ходом видно, сколько приносит каждое слово и бонус за все 7 фишек.</p>
       <p>Вручную: нажмите клетку поля и печатайте: курсор идёт вправо или вниз, повторное нажатие на ту же клетку меняет направление. Нажмите подставку, чтобы вводить свои фишки. ★ — звёздочка: на подставке добавляет джокер, на поле отмечает поставленную букву как звёздочку (0 очков). 3С и 2С — слово ×3 и ×2, 3Б и 2Б — буква ×3 и ×2. Всё работает без интернета; поле и настройки сохраняются в этом браузере.</p>
       <p>Чтобы подсказчик работал без интернета, откройте эту страницу в Chrome или Safari, нажмите «Поделиться» и выберите «На экран «Домой»». После этого он открывается с иконки и без сети.</p>
       <p id="dictInfo"></p>
@@ -49702,12 +49711,18 @@ header h1 span { color: var(--muted); font-weight: 450; }
 
   /*
    board: Int8Array(225), -1 empty or letter index 0..31
-   blank: Uint8Array(225), 1 where the board tile is a joker (scores 0)
+   blank: Uint8Array(225), 1 where the board tile is a joker
    rackStr: letters, '*' = joker
    values: array of 32 letter values
+   opts: { maxOut, perKey, multi (several words in one turn), jokerFull (joker scores like its letter), nodeLimit }
+   Returns plays sorted by total score. A play is one word or several independent words laid in one turn:
+   { score, base, bonus, n, parts: [move], tiles: [{i,k,bl}], words: [{w, s}] }
   */
-  function solve(T, board, blank, rackStr, values, bingo, maxOut) {
-    maxOut = maxOut || 300;
+  function solve(T, board, blank, rackStr, values, bingo, opts) {
+    if (typeof opts === 'number') opts = { maxOut: opts };
+    opts = opts || {};
+    var maxOut = opts.maxOut || 300, K = opts.perKey || 16, multi = opts.multi !== false, jokerFull = !!opts.jokerFull;
+    function tv(k, bl) { return bl && !jokerFull ? 0 : values[k]; }
     var rack = new Int8Array(NL), blanks = 0, rackSize = 0;
     for (var t = 0; t < rackStr.length; t++) {
       var ch = rackStr[t];
@@ -49719,42 +49734,55 @@ header h1 span { color: var(--muted); font-weight: 450; }
     var empty = true;
     for (t = 0; t < N * N; t++) if (board[t] >= 0) { empty = false; break; }
 
-    var out = [], singles = Object.create(null);
+    var buckets = Object.create(null), singles = Object.create(null);
     var seqK = [], seqNew = [], seqBl = [];
     var dir, L, anchorP, crossMask, crossBase, crossUp, crossDown;
 
     function idx(line, p) { return dir === 0 ? line * N + p : p * N + line; }
 
+    // spans: every line segment the move's words occupy (absolute orientation 0 = row, 1 = column),
+    // including a lone new tile's own square; two moves can share a turn only if no spans overlap or touch
     function record(endP) {
       var len = seqK.length, start = endP - len;
-      var main = 0, wm = 1, cross = 0, nNew = 0, tiles = [], cw = [], word = '';
+      var main = 0, wm = 1, crossTotal = 0, tiles = [], words = [], word = '', use = [];
+      var spans = [{ o: dir, l: L, a: start, b: endP - 1 }];
       for (var j = 0; j < len; j++) {
-        var p = start + j, i = idx(L, p), k = seqK[j], v = seqBl[j] ? 0 : values[k];
+        var p = start + j, i = idx(L, p), k = seqK[j], v = tv(k, seqBl[j]);
         word += ALPH[k];
         if (seqNew[j]) {
-          nNew++;
           var lm = LM[i], w = WM[i];
           main += v * lm; wm *= w;
           if (crossBase[p] >= 0) {
-            cross += (crossBase[p] + v * lm) * w;
-            cw.push(crossUp[p] + ALPH[k] + crossDown[p]);
-          }
+            var cs = (crossBase[p] + v * lm) * w;
+            crossTotal += cs;
+            words.push({ w: crossUp[p] + ALPH[k] + crossDown[p], s: cs });
+            spans.push({ o: 1 - dir, l: p, a: L - crossUp[p].length, b: L + crossDown[p].length });
+          } else spans.push({ o: 1 - dir, l: p, a: L, b: L });
           tiles.push({ i: i, k: k, bl: seqBl[j] });
+          use.push(seqBl[j] ? 32 : k);
         } else main += v;
       }
-      if (!nNew) return;
-      if (nNew === 1) {
-        var key = tiles[0].i + ':' + tiles[0].k + ':' + tiles[0].bl;
-        if (singles[key]) return;
-        singles[key] = 1;
+      if (!tiles.length) return;
+      if (tiles.length === 1) {
+        var sk = tiles[0].i + ':' + tiles[0].k + ':' + tiles[0].bl;
+        if (singles[sk]) return;
+        singles[sk] = 1;
       }
-      var score = main * wm + cross + (nNew === 7 ? bingo : 0);
-      out.push({
-        score: score, word: word, dir: dir,
+      var ms = main * wm;
+      words.unshift({ w: word, s: ms, main: true });
+      use.sort(function (a, b) { return a - b; });
+      var mv = {
+        score: ms + crossTotal, word: word, dir: dir,
         row: dir === 0 ? L : start, col: dir === 0 ? start : L,
-        tiles: tiles, cross: cw, isNew: seqNew.slice(), isBlank: seqBl.slice(), bingo: nNew === 7
-      });
-      if (out.length > 20000) { sortMoves(out); out.length = maxOut; }
+        tiles: tiles, words: words, spans: spans, use: use, n: tiles.length,
+        cross: words.slice(1).map(function (x) { return x.w; }), isNew: seqNew.slice(), isBlank: seqBl.slice()
+      };
+      var key = use.join(','), arr = buckets[key] || (buckets[key] = []);
+      if (arr.length >= K && mv.score <= arr[arr.length - 1].score) return;
+      var at = arr.length;
+      while (at > 0 && arr[at - 1].score < mv.score) at--;
+      arr.splice(at, 0, mv);
+      if (arr.length > K) arr.pop();
     }
 
     function push(k, nw, bl) { seqK.push(k); seqNew.push(nw); seqBl.push(bl); }
@@ -49804,8 +49832,8 @@ header h1 span { color: var(--muted); font-weight: 450; }
             crossMask[p] = 0xFFFFFFFF;
           } else {
             var base = 0, node = 0, su = '', sd = '', mask = 0;
-            up.forEach(function (r) { var ii = idx(r, p), k = board[ii]; base += blank[ii] ? 0 : values[k]; su += ALPH[k]; if (node >= 0) node = child(T, node, k); });
-            down.forEach(function (r) { var ii = idx(r, p), k = board[ii]; base += blank[ii] ? 0 : values[k]; sd += ALPH[k]; });
+            up.forEach(function (r) { var ii = idx(r, p), k = board[ii]; base += tv(k, blank[ii]); su += ALPH[k]; if (node >= 0) node = child(T, node, k); });
+            down.forEach(function (r) { var ii = idx(r, p), k = board[ii]; base += tv(k, blank[ii]); sd += ALPH[k]; });
             if (node >= 0) {
               for (var c = T.first[node]; c >= 0; c = T.next[c]) {
                 var n2 = c;
@@ -49835,13 +49863,99 @@ header h1 span { color: var(--muted); font-weight: 450; }
         }
       }
     }
-    sortMoves(out);
-    if (out.length > maxOut) out.length = maxOut;
-    return out;
+    var moves = [];
+    Object.keys(buckets).forEach(function (k) { moves.push.apply(moves, buckets[k]); });
+    moves.sort(function (x, y) { return y.score - x.score || x.n - y.n; });
+    return combine(moves, rack, blanks, rackSize, bingo, multi, maxOut, opts.nodeLimit || 600000);
   }
 
-  function sortMoves(a) {
-    a.sort(function (x, y) { return y.score - x.score || x.tiles.length - y.tiles.length || (x.word < y.word ? -1 : x.word > y.word ? 1 : 0); });
+  function makePlay(parts, rackSize, bingo) {
+    var base = 0, n = 0, tiles = [], words = [];
+    parts.forEach(function (m) { base += m.score; n += m.n; tiles.push.apply(tiles, m.tiles); words.push.apply(words, m.words); });
+    var bonus = n === 7 && rackSize === 7 ? bingo : 0;
+    return { score: base + bonus, base: base, bonus: bonus, n: n, parts: parts, tiles: tiles, words: words };
+  }
+
+  function spansClash(a, b) {
+    for (var x = 0; x < a.spans.length; x++) for (var y = 0; y < b.spans.length; y++) {
+      var s = a.spans[x], t = b.spans[y];
+      if (s.o === t.o && s.l === t.l && s.a <= t.b + 1 && t.a <= s.b + 1) return true;
+    }
+    return false;
+  }
+
+  // Best turns: single words, plus (Эрудит rules) several independent words laid in one turn
+  // from disjoint tiles. Branch and bound over moves in score order.
+  function combine(moves, rack, blanks, rackSize, bingo, multi, maxOut, nodeLimit) {
+    var heap = [];                                   // min-heap of the best plays so far, by score
+    function less(a, b) { return a.score < b.score || (a.score === b.score && a.parts.length > b.parts.length); }
+    function offer(p) {
+      if (heap.length < maxOut) {
+        heap.push(p);
+        for (var i = heap.length - 1; i > 0;) { var q = (i - 1) >> 1; if (!less(heap[i], heap[q])) break; var t = heap[i]; heap[i] = heap[q]; heap[q] = t; i = q; }
+      } else if (less(heap[0], p)) {
+        heap[0] = p;
+        for (var j = 0; ;) {
+          var l = 2 * j + 1, r = l + 1, m = j;
+          if (l < heap.length && less(heap[l], heap[m])) m = l;
+          if (r < heap.length && less(heap[r], heap[m])) m = r;
+          if (m === j) break;
+          var u = heap[j]; heap[j] = heap[m]; heap[m] = u; j = m;
+        }
+      }
+    }
+    function floor() { return heap.length < maxOut ? -1 : heap[0].score; }
+    moves.forEach(function (m) { offer(makePlay([m], rackSize, bingo)); });
+
+    if (multi && moves.length > 1) {
+      // g[r]: optimistic best total from at most r more tiles (letters and positions ignored)
+      var g = [0, 0, 0, 0, 0, 0, 0, 0];
+      for (var r = 1; r <= 7; r++) {
+        g[r] = g[r - 1];
+        for (var q = 0; q < moves.length; q++) if (moves[q].n <= r) g[r] = Math.max(g[r], moves[q].score + g[r - moves[q].n]);
+      }
+      var rem = Int8Array.from(rack), remB = blanks, remN = rackSize, chosen = [], nodes = 0;
+      var bonusOpt = rackSize === 7 ? bingo : 0;
+      var take = function (m) {
+        var i, ok = true, usedB = 0;
+        for (i = 0; i < m.use.length; i++) {
+          var k = m.use[i];
+          if (k === 32) { if (remB > 0) { remB--; usedB++; } else { ok = false; break; } }
+          else if (rem[k] > 0) rem[k]--; else { ok = false; break; }
+        }
+        if (!ok) { for (var j = 0; j < i; j++) { if (m.use[j] === 32) remB++; else rem[m.use[j]]++; } return false; }
+        remN -= m.n; return true;
+      };
+      var give = function (m) { for (var i = 0; i < m.use.length; i++) { if (m.use[i] === 32) remB++; else rem[m.use[i]]++; } remN += m.n; };
+      var dfs = function (i0, total) {
+        for (var i = i0; i < moves.length; i++) {
+          if (++nodes > nodeLimit) return;
+          var m = moves[i];
+          if (remN <= 0) return;
+          if (total + m.score + g[remN - 1] + bonusOpt <= floor()) return;   // later moves score no more
+          if (m.n > remN || !take(m)) continue;
+          var ok = true;
+          for (var c = 0; c < chosen.length; c++) if (spansClash(chosen[c], m)) { ok = false; break; }
+          if (ok) {
+            chosen.push(m);
+            if (chosen.length > 1) offer(makePlay(chosen.slice(), rackSize, bingo));
+            dfs(i + 1, total + m.score);
+            chosen.pop();
+          }
+          give(m);
+        }
+      };
+      dfs(0, 0);
+    }
+    // the same set of words placed slightly differently would read as a duplicate: keep the first
+    var seen = Object.create(null);
+    return heap.sort(function (a, b) { return b.score - a.score || a.parts.length - b.parts.length || a.n - b.n; })
+      .filter(function (p) {
+        if (p.parts.length < 2) return true;
+        var sig = p.score + '|' + p.words.map(function (x) { return x.w; }).sort().join(',');
+        if (seen[sig]) return false;
+        seen[sig] = 1; return true;
+      });
   }
 
   var api = { N: N, ALPH: ALPH, DEFAULT_VALUES: DEFAULT_VALUES, LM: LM, WM: WM, normalize: normalize, buildTrie: buildTrie, isWord: isWord, solve: solve };
@@ -49868,8 +49982,8 @@ header h1 span { color: var(--muted); font-weight: 450; }
     }
     return [h, mx ? d / mx : 0, mx];
   }
-  function isTW(c) { return (c[0] <= 26 || c[0] >= 345) && c[1] >= 0.55 && c[2] >= 0.3 && c[2] <= 0.72; }
-  function isTile(c) { return c[0] >= 20 && c[0] <= 52 && c[1] >= 0.18 && c[2] >= 0.6; }
+  function isTW(c) { return (c[0] <= 26 || c[0] >= 345) && c[1] >= 0.55 && c[2] >= 0.3 && c[2] <= 0.66; }
+  function isTile(c) { return c[0] >= 12 && c[0] <= 52 && c[1] >= 0.18 && c[2] >= 0.6 && !(c[0] < 24 && c[2] < 0.7); }
   function isKnownSquare(c) {
     if (c[1] < 0.22 && c[2] < 0.5) return true;                       // empty stone
     if (isTW(c) || isTile(c)) return true;
@@ -50019,19 +50133,21 @@ header h1 span { color: var(--muted); font-weight: 450; }
     for (var i = 0; i < mask.length; i++) mask[i] = L[i] < thr ? 1 : 0;
     var C = components(mask, bw, bh, 8), minN = Math.max(3, bw * bh * 0.0015);
     var letterF = new Uint8Array(C.comps.length), digitF = new Uint8Array(C.comps.length);
-    var lb = [bw, bh, -1, -1], db = [bw, bh, -1, -1], hasL = false, hasD = false;
+    var lb = [bw, bh, -1, -1], db = [bw, bh, -1, -1], hasL = false, hasD = false, joker = false;
     C.comps.forEach(function (c, id) {
       if (c.n < minN) return;
       var cw = c.x1 - c.x0 + 1, ch = c.y1 - c.y0 + 1, cx = (c.x0 + c.x1) / 2, cy = (c.y0 + c.y1) / 2;
       var edge = c.x0 === 0 || c.y0 === 0 || c.x1 === bw - 1 || c.y1 === bh - 1;
       if (edge && ((cw <= 0.12 * bw && ch >= 0.45 * bh) || (ch <= 0.12 * bh && cw >= 0.45 * bw) || cw > 0.9 * bw || ch > 0.9 * bh)) return; // grid lines / shading
       var box;
+      if (cx < 0.33 * bw && cy < 0.33 * bh && ch < 0.3 * bh && cw < 0.3 * bw) { joker = true; return; } // star in the corner = joker
       if (cx > 0.66 * bw && cy > 0.6 * bh && ch < 0.4 * bh) { digitF[id] = 1; box = db; hasD = true; }
       else { letterF[id] = 1; box = lb; hasL = true; }
       box[0] = Math.min(box[0], c.x0); box[1] = Math.min(box[1], c.y0); box[2] = Math.max(box[2], c.x1); box[3] = Math.max(box[3], c.y1);
     });
     if (!hasL) return null;
     return {
+      joker: joker,
       letter: featureFrom(C.lab, bw, letterF, lb[0], lb[1], lb[2], lb[3]),
       digit: hasD ? featureFrom(C.lab, bw, digitF, db[0], db[1], db[2], db[3]) : null
     };
@@ -50141,15 +50257,28 @@ header h1 span { color: var(--muted); font-weight: 450; }
     for (var r = 0; r < 15; r++) for (var c = 0; c < 15; c++) {
       var col = cellColor(img, B.left + (c + 0.5) * B.px, B.top + (r + 0.5) * B.py, rad);
       if (isKnownSquare(col)) known++;
-      if (isTile(col)) cells.push({ i: r * 15 + c, r: r, c: c, tentative: col[1] >= 0.48 }); // placed this turn, not yet played
+      if (isTile(col)) cells.push({ i: r * 15 + c, r: r, c: c, sat: col[1] >= 0.48, hue: col[0] });
     }
     if (known < 180) return { error: 'board' };
+    // Saturated tiles are either the opponent's last move (deeper, redder orange; already on the board)
+    // or tiles the player has laid out this turn but not played (lighter orange; they belong to the hand).
+    var hues = cells.filter(function (t) { return t.sat; }).map(function (t) { return t.hue; }).sort(function (a, b) { return a - b; });
+    var cut = 24.5;
+    if (hues.length > 1) {
+      var gap = 0, at = -1;
+      for (var q = 1; q < hues.length; q++) if (hues[q] - hues[q - 1] > gap) { gap = hues[q] - hues[q - 1]; at = q; }
+      if (gap > 4) cut = (hues[at] + hues[at - 1]) / 2;
+      else cut = hues[0] >= 24.5 ? -1 : 999;          // one colour only: decide by hue
+    } else if (hues.length === 1) cut = hues[0] >= 24.5 ? -1 : 999;
+    cells.forEach(function (t) {
+      t.kind = !t.sat ? 'fixed' : (t.hue < cut ? 'last' : 'new');
+    });
     var board = [];
     cells.forEach(function (t) {
       var g = tileGlyphs(img, B.left + t.c * B.px, B.top + t.r * B.py, B.px, B.py);
       if (!g) return;
       var k = classify(g, bank, values, opts);
-      board.push({ i: t.i, tentative: t.tentative, ch: k.ch, unsure: k.unsure, info: k, g: g });
+      board.push({ i: t.i, kind: t.kind, tentative: t.kind === 'new', joker: g.joker, ch: k.ch, unsure: k.unsure, info: k, g: g });
     });
     // rack: tile-coloured blobs below the board
     var rack = [], y0 = Math.round((B.top + 15.1 * B.py) / S.sc), y1 = Math.min(S.h, Math.round((B.top + 18.4 * B.py) / S.sc));
@@ -50173,9 +50302,10 @@ header h1 span { color: var(--muted); font-weight: 450; }
       var g = tileGlyphs(img, t.x, t.y, t.w, t.h);
       if (!g) return;
       var k = classify(g, bank, values, opts);
-      rackOut.push({ ch: k.ch, unsure: k.unsure, info: k, g: g });
+      rackOut.push({ ch: g.joker ? '*' : k.ch, joker: g.joker, unsure: k.unsure && !g.joker, info: k, g: g });
     });
-    return { geom: B, board: board, rack: rackOut, rackBoxes: rack };
+    if (rackOut.length >= 7) board.forEach(function (t) { if (t.kind === 'new') { t.kind = 'last'; t.tentative = false; } });
+    return { geom: B, board: board, rack: rackOut };
   }
 
   // Add a confirmed crop to a template store (keeps the newest `keep` per key)
@@ -50201,7 +50331,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
 
   var st = { board: new Int8Array(N * N).fill(-1), blank: new Uint8Array(N * N), rack: '', sel: -1, dir: 0, focus: 'rack', moves: [], pick: -1, tab: 'keys', stale: false,
     unsure: {}, rackUnsure: [], scan: null };
-  var settings = { values: Object.assign({}, E.DEFAULT_VALUES), bingo: 15, extra: '', excluded: DEFAULT_EXCLUDED };
+  var settings = { values: Object.assign({}, E.DEFAULT_VALUES), bingo: 15, extra: '', excluded: DEFAULT_EXCLUDED, multi: true, jokerFull: true };
   var T = null, RAW = null, cells = [];
   var LS_TPL = 'erudit-templates-v1', learned = { letters: {}, digits: {} }, bank = null;
 
@@ -50235,6 +50365,8 @@ header h1 span { color: var(--muted); font-weight: 450; }
     if (typeof s.bingo === 'number') settings.bingo = s.bingo;
     if (typeof s.extra === 'string') settings.extra = s.extra;
     if (typeof s.excluded === 'string') settings.excluded = s.excluded;
+    if (typeof s.multi === 'boolean') settings.multi = s.multi;
+    if (typeof s.jokerFull === 'boolean') settings.jokerFull = s.jokerFull;
   }
   function rebuildBank() {
     if (!window.EruditScan) return;
@@ -50269,7 +50401,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     }
     b.appendChild(frag);
   }
-  function tileHtml(k, bl) { return '<span class="L">' + ALPH[k] + '</span><span class="v">' + (bl ? 0 : val(k)) + '</span>'; }
+  function tileHtml(k, bl) { return '<span class="L">' + ALPH[k] + '</span><span class="v">' + (bl && !settings.jokerFull ? 0 : val(k)) + '</span>'; }
 
   function renderBoard() {
     var prev = {};
@@ -50298,7 +50430,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
       if (!ch) h += '<div class="rt"></div>';
       else {
         var cl = 'rt on' + (st.rackUnsure[i] ? ' unsure' : '');
-        if (ch === '*') h += '<div class="' + cl + '">★<span class="v">0</span></div>';
+        if (ch === '*') h += '<div class="' + cl + '">★<span class="v">' + (settings.jokerFull ? '' : '0') + '</span></div>';
         else h += '<div class="' + cl + '">' + ch + '<span class="v">' + val(ALPH.indexOf(ch)) + '</span></div>';
       }
     }
@@ -50308,19 +50440,32 @@ header h1 span { color: var(--muted); font-weight: 450; }
     $('solve').disabled = !st.rack.length || !T;
   }
 
-  function moveHtml(m, idx) {
+  function wordHtml(m) {
     var w = '';
     for (var j = 0; j < m.word.length; j++) {
       var cl = m.isNew[j] ? (m.isBlank[j] ? 'jk' : '') : 'old';
       w += cl ? '<span class="' + cl + '">' + m.word[j] + '</span>' : m.word[j];
     }
-    var used = m.tiles.map(function (t) { return t.bl ? '★' : ALPH[t.k].toUpperCase(); }).join(' ');
-    var meta = (m.dir ? '↓ столбец ' + (m.col + 1) : '→ строка ' + (m.row + 1)) + ' · фишки: ' + used;
-    if (m.cross.length) meta += ' · также ' + m.cross.map(function (x) { return x.toUpperCase(); }).join(', ');
-    if (m.bingo) meta += ' · +' + settings.bingo + ' за все фишки';
-    var on = idx === st.pick;
-    var acts = on ? '<div class="acts"><button class="play" data-act="play">Сыграть этот ход</button><button class="ban" data-act="ban">Слова нет в игре</button></div>' : '';
-    return '<div class="mv' + (on ? ' on' : '') + '" role="button" tabindex="0" data-m="' + idx + '"><span class="sc">' + m.score + '</span><span class="w">' + w + '</span><span class="meta">' + meta + '</span>' + acts + '</div>';
+    return w;
+  }
+  // a play is one word or several words laid in the same turn; its score is the turn's total
+  function moveHtml(p, idx) {
+    var w = p.parts.map(wordHtml).join('<span class="plus"> + </span>');
+    var used = p.tiles.map(function (t) { return t.bl ? '★' : ALPH[t.k].toUpperCase(); }).join(' ');
+    var meta = [];
+    if (p.parts.length === 1) { var m = p.parts[0]; meta.push(m.dir ? '↓ столбец ' + (m.col + 1) : '→ строка ' + (m.row + 1)); }
+    if (p.words.length > 1 || p.bonus) {
+      meta.push(p.words.map(function (x) { return x.w.toUpperCase() + '\u00a0' + x.s; }).join(' + ') + (p.bonus ? ' + бонус\u00a0' + p.bonus : ''));
+    }
+    meta.push('фишки: ' + used);
+    var on = idx === st.pick, acts = '';
+    if (on) {
+      var seen = {}, chips = '';
+      p.words.forEach(function (x) { if (!seen[x.w]) { seen[x.w] = 1; chips += '<button class="ban" data-act="ban" data-w="' + x.w + '">' + x.w.toUpperCase() + '</button>'; } });
+      acts = '<div class="acts"><button class="play" data-act="play">Сыграть этот ход</button></div>' +
+             '<div class="acts bans"><span class="banlbl">Нет в игре:</span>' + chips + '</div>';
+    }
+    return '<div class="mv' + (on ? ' on' : '') + '" role="button" tabindex="0" data-m="' + idx + '"><span class="sc">' + p.score + '</span><span class="w">' + w + '</span><span class="meta">' + meta.join(' · ') + '</span>' + acts + '</div>';
   }
 
   function renderMoves() {
@@ -50405,7 +50550,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     $('solve').disabled = true;
     setTimeout(function () {
       var t0 = performance.now();
-      st.moves = E.solve(T, st.board, st.blank, st.rack, vals(), settings.bingo, 300);
+      st.moves = E.solve(T, st.board, st.blank, st.rack, vals(), settings.bingo, { maxOut: 200, multi: settings.multi, jokerFull: settings.jokerFull });
       var ms = Math.round(performance.now() - t0);
       st.solved = true; st.stale = false;
       st.pick = st.moves.length ? 0 : -1;
@@ -50413,7 +50558,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
       render();
       $('moves').scrollTop = 0;
       status((note ? note + ' ' : '') + (st.moves.length
-        ? (st.moves.length >= 300 ? 'Показаны 300 лучших ходов' : 'Найдено ходов: ' + st.moves.length) + (note ? '.' : ' (' + ms + ' мс). Выбранный ход виден на поле.')
+        ? (st.moves.length >= 200 ? 'Показаны 200 лучших ходов' : 'Найдено ходов: ' + st.moves.length) + (note ? '.' : ' (' + ms + ' мс). Выбранный ход виден на поле.')
         : 'Ходов не найдено.'));
     }, 30);
   }
@@ -50429,7 +50574,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     st.moves = []; st.pick = -1; st.solved = false; st.stale = false;
     st.tab = 'keys'; st.focus = 'rack';
     saveState(); render();
-    status('Ход «' + m.word.toUpperCase() + '» на поле. Добавьте новые фишки и ход соперника.');
+    status('Ход «' + m.parts.map(function (x) { return x.word.toUpperCase(); }).join(' + ') + '» на поле. Добавьте новые фишки и ход соперника.');
   }
   function banWord(w) {
     settings.excluded = (settings.excluded.trim() + ' ' + w).trim();
@@ -50502,9 +50647,12 @@ header h1 span { color: var(--muted); font-weight: 450; }
     confirmScan();
     st.board.fill(-1); st.blank.fill(0); st.unsure = {};
     var scan = { board: {}, rack: [] }, rack = '', ru = [], placed = 0;
+    var nLast = 0;
     res.board.forEach(function (t) {
       if (t.tentative) return;
       st.board[t.i] = ALPH.indexOf(t.ch);
+      if (t.joker) st.blank[t.i] = 1;
+      if (t.kind === 'last') nLast++;
       if (t.unsure) st.unsure[t.i] = 1;
       scan.board[t.i] = { g: t.g };
     });
@@ -50518,7 +50666,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     st.moves = []; st.pick = -1; st.stale = false; st.solved = false; st.sel = -1; st.focus = 'rack';
     saveState();
     var nBoard = res.board.length - placed, nUnsure = Object.keys(st.unsure).length + ru.filter(Boolean).length;
-    var note = 'Со скриншота: ' + nBoard + ' на поле, ' + rack.length + ' в руке' + (placed ? ' (' + placed + ' из них уже выставлены, но не сыграны)' : '') + '.' +
+    var note = 'Со скриншота: ' + nBoard + ' на поле' + (nLast ? ' (включая ' + nLast + ' из последнего хода)' : '') + ', ' + rack.length + ' в руке' + (placed ? ' (' + placed + ' из них выставлены, но не сыграны)' : '') + '.' +
       (nUnsure ? ' Буквы в красной рамке проверьте (' + nUnsure + ').' : ' Проверьте буквы.');
     render();
     solve(true, note);
@@ -50575,7 +50723,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
       var m = st.moves[+item.dataset.m];
       var act = e.target.closest('button') && e.target.closest('button').dataset.act;
       if (act === 'play') return playMove(m);
-      if (act === 'ban') return banWord(m.word);
+      if (act === 'ban') return banWord(e.target.closest('button').dataset.w);
       st.pick = +item.dataset.m; render();
     });
     $('moves').addEventListener('keydown', function (e) {
@@ -50642,6 +50790,8 @@ header h1 span { color: var(--muted); font-weight: 450; }
       return '<label for="v_' + ch + '">' + ch + '<input id="v_' + ch + '" type="number" inputmode="numeric" min="0" max="50" value="' + settings.values[ch] + '"></label>';
     }).join('');
     $('bingo').value = settings.bingo;
+    $('multi').checked = settings.multi;
+    $('jokerFull').checked = settings.jokerFull;
     $('extra').value = settings.extra;
     $('excluded').value = settings.excluded;
     $('forget').textContent = 'Забыть выученные буквы';
@@ -50659,6 +50809,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
       if (!isNaN(v) && v >= 0) settings.values[ch] = v;
     });
     var b = parseInt($('bingo').value, 10); if (!isNaN(b) && b >= 0) settings.bingo = b;
+    settings.multi = $('multi').checked; settings.jokerFull = $('jokerFull').checked;
     settings.extra = $('extra').value; settings.excluded = $('excluded').value;
     store(LS_SET, settings);
     $('sheet').classList.remove('open');
