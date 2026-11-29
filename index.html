@@ -214,6 +214,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     <section class="row"><label for="bingo" style="flex:1">Бонус за все 7 фишек за ход</label><input id="bingo" type="number" inputmode="numeric" min="0"></section>
     <section class="row"><label for="multi" style="flex:1">Несколько слов за один ход (как в правилах Эрудита)</label><input id="multi" type="checkbox"></section>
     <section class="row"><label for="jokerFull" style="flex:1">Звёздочка приносит столько же очков, сколько буква</label><input id="jokerFull" type="checkbox"></section>
+    <section class="row"><label for="noRepeat" style="flex:1">Не повторять слова, которые уже есть на поле</label><input id="noRepeat" type="checkbox"></section>
     <section>
       <h3>Свои слова</h3>
       <textarea id="extra" placeholder="Слова, которые игра принимает, а подсказчик не знает (через пробел)"></textarea>
@@ -49638,7 +49639,9 @@ header h1 span { color: var(--muted); font-weight: 450; }
 ящичек
 ящичник
 ящур
-ящурка</script>
+ящурка
+ук
+хо</script>
 <script type="application/json" id="seeds">{"letters":{"г":[{"q":"lszzzzzzzzzzzzwtmszxtqoooooooomjmszuldaaaaaaaa98mszsf40000000000mszsf40000000000mszsf40000000000mszsf40000000000ouzsf40000000000twzsf40000000000wxzsf40000000000txzsf40000000000svzsf40000000000rvzsf40000000000puzsf40000000000ntzsf40000000000lszsf30000000000","a":0.605}],"м":[{"q":"zzyoa100001aoyzzzzyqd300003dqyzzzyyuj710007juyyzzwusoc2002botuvzzunoqi6104gqpntzzsiipob229lpijszzsgdnsh54fqmdgszzsf9irnbalri9fszzsf6borkjqob6fszzsf37jsttsj73fszzsf33dqxxqe33fszzsf317juvl913fszzsf303ajlc403fszzsf3014785203fszzsf3000000003fszzsf3000000003fsz","a":0.868}],"к":[{"q":"srj8100017hsxre4wtk810015dotska3zwl80003bnvsj941zvk70028kuuk8200zvk7027isun93000zwnc7aiqtnb30000zxsnknssmb400000zyvsquwtja300000zxskhlrtqj920000zwmb59gqvtk82000zvk7025eqvsi6100zvk70015grvqe510zvk700027itvoc42zvk7000029mvuogcwsi6000004bnsurqsqg60000016eqwxw","a":0.725}],"х":[{"q":"jqxoa100004esul8blusf500029msqc64aotpb3027ksrf5104erul825grsj710016issjbfqtm92000028lssoqupc40000003bpvxxsh5000000007jvzypb2000000018lvyxqc300000004esutuul82000003bptogltsj7200029murd69musg50027jssh604cpuqd408grsj72015equoa4jrum9200016hsulcuvug5000002bowrk","a":0.842}],"о":[{"q":"027hrwyyyyxsi82037fosrpnnoqrog737fqtphbaabfnsqf7eovqe510004dpunemsti61000017jusmtupc20000003dqvtxvl9100000019mvxzvk7000000007kvzzvk7000000007kvzxvl9100000019lvytupc20000002cpvumsti61000016itsnenuqe620015equne7epsoidbbchptqe726dlpqppooqrof62015dmtxzzxuqh720","a":0.875}],"т":[{"q":"wyzzzzzzzzzzzzyxoooooruyyuroooonabbbbfoxxofbbba9000007kvvk700000000007kvvk700000000007kvvk700000000007kvvk700000000007kvvk700000000007kvvk700000000007kvvk700000000007kvvk700000000007kvvk700000000007kvvk700000000007kvvk700000000007kvvk700000000007kwwk700000","a":0.737}],"е":[{"q":"wyzzzzzzzzzzzth6yyxtqoooooooolc4zzuldbbbbbbbb952zzsf300000000000zzsf300000000000zzui967777764200zzwqkjkkkkkib400zzyuqoooooome500zzxrjffffffe9300zzuj833333332100zzsf300000000000zzsf300000000000zzsf300000000000zzukb77777777777zzxsmkkkkkkkkkkkzzzxwuuuuuuuuuuu","a":0.632}],"н":[{"q":"wyqc10000003eszzyypb10000003fszzzzob00000004fszzzzob00000004fszzzzob00000004fszzzzqd44444447htzzzzumgffffffhovzzzzxvssssssstvxzzzzvsoooooooqtxzzzzsibbbbbbbdluzzzzob00000004fszzzzob00000004fszzzzob00000004fszzzzob00000004fszzzzob00000004fszzzzpa00000003fszz","a":0.737}],"и":[{"q":"wypa00000001aoyzyypb00000004eryzzzpb0000014bnvzzzzpb000014cnuyzzzzpb00004cosvwzzzzpb0014bntpnszzzzpb005corpegpzzzzpb03bptoc5cpzzzzpb4bnspc40bpzzzzqgdoqoc500bpzzzztopsoc4100bpzzzzxwsnc40000bpzzzzyumb410000bpzzzzwob3000000bpzzzztg40000000bpzzzzrc20000000apzz","a":0.711}],"й":[{"q":"009lod5103amnc10007jpmfbbcjoj810669djlkkjkljc867ije97behigc9aejkvvm901355436gqvwzzpb0000026fqxzzzzpb000038ipuxzzzzpb0014alrqquzzzzpb015cnqofhqzzzzpb27foqlb5cpzzzzqgbippi830bpzzzzupnqof6200bpzzzzxvrmc51000bpzzzzytka410000bpzzzzul82000000bpzzzzsd30000000apzz","a":0.563}],"в":[{"q":"uutsstuutssqi930xwuqmlmmmostqg61zzuldbbbbenuxqd4zzsf300013erzui7zzsf300001cqzth7zzuja7778bktwob3zzwqlkkklostpe51zzxtqooprvxung73zzvohffghknopohazzth733457ahqwsmzzsf30000008lwxvzzsf30000008lwyyzzsf3000025eqxxvzzuldbbbbdhpvxsmyzxtqooopqsuuqhaxyzzzzzzzzxuqi94","a":0.731},{"q":"uutsstvvtssqi930xwuqmmmmmostqg61zzuldbbbbenuxqd4zzsf400013erzui7zzsf400001cqzth7zzuja7778bktwob3zzwqlkkklostpe51zzxtqooprvxung73zzungffghknopohazzre544457ahqwsmzzpb00000008lwxvzzpb00000008lwyxzzqc1000025eqxwuzztjcbbbbdhpvxrlyzwtpooopqsuuqhaxyzzzzzzzzxuqi94","a":0.731}],"п":[{"q":"uwvtstvwussstvwuxxvqmlnnmlllpuxxzzuldbbbbbbcjuzzzzsf30000003erzzzzsf30000003fszzzzsf30000003fszzzzsf30000003fszzzzsf30000003fszzzzsf30000003fszzzzsf30000003fszzzzsf30000003fszzzzsf30000003fszzzzsf30000003fszzzzsf30000003fszzyzsf30000003fszzxyse30000003eszz","a":0.716}]},"digits":{"3":[{"q":"27chnsrruzwma3003bjnnlgfloonjb524enoha557bfnsmb339ec5200007kvsf51343112344aluqe40000039effjpqj93000005empqttmb31000004bilnstmb31000002468bgmnjc800000000025clqpm000000000015hsxw000000000027iuzz77764200004douvtceijgcbbbbemqojg8dlqrqooooonjb7427frxzzzzzwma300","a":0.588}],"2":[{"q":"27cfirxzzzzwnd72cgmnnnoppppppmgcnqsqlebbbbbfputrkkje83100007kvzz776420000007kvzz000000000007kvzz000000000029lvxw0000000025biquqm00000025bhnqsog9000024agnsuqld7200004blsusnf94211357clstpia5200039gknsslc7210000djsvwxpd68bbbbbartxzzzsielppppppzzzzzzuppuzzzzzz","a":0.529},{"q":"27chnwzzzzwma3006cknnoooooonja52ekpohcaaaafnsma3eggc5200007kvth877531000007kvumf00000000007kvunh00000000029lusia000000025aipqj930000024ahnqqj931000138emsuqja30000029iqtsnf831001359iqupia52000039glqsoe72100000djswxunfcaaaa852rtxzzxtqoooooka3zzzzzzzzzzzzzsf5","a":0.588},{"q":"05bimrvvutplg83039kpppnlkkmooh838irrlgc979dmssjc8gje8521013covtp567310000007kvyx000000000029mwxw00000000026hrvrk0000000027hqvsh8000000039jswul820000014aluwumb30000015dntupia41000027gpsqjc62000026cjqsne720000038hputma41000000dltxysia77777777qsxzxrjeddddddde","a":0.607}],"5":[{"q":"27dnwzupkkkkkh823bltutmebbbbb8525fszul94000000005fszsf40000000005fszth74444320005fszvohffffd94214epvuspoooonje9539gkkkkkkkkloplh13577777777cnvvt000000000007kvzz000000000007kvzz000000000007kvzz77642000013bnwzzcehgcbbbbbelsvtr8djnooooopsssngc27dnwzzzzzzwnd72","a":0.529}],"1":[{"q":"0000038dhnwzzzzz00269djnqtxzzzzzabdjnruyzzzzzzzzfegknoooqtxzzzzzabbbbbbbdluzzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000003fszzzzz","a":0.313},{"q":"000000003fszzzzz0012357adluzzzzz346aehloqtxzzzzzccejnqsvwxyzzzzzddehjkkklqwzzzzz77777777ajuzzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000004fszzzzz000000003fszzzzz","a":0.294}]}}</script>
 <script>
 /* Эрудит move generator: trie + Appel–Jacobson anchors/cross-checks. Runs in browser or Node. */
@@ -49730,14 +49733,29 @@ header h1 span { color: var(--muted); font-weight: 450; }
       if (kk >= 0 && kk < NL) { rack[kk]++; rackSize++; }
     }
     if (!rackSize) return [];
-    var moves = genMoves(T, board, blank, rack, blanks, rackSize, values, jokerFull, K);
-    if (multi) moves = moves.concat(attach(T, board, blank, rack, blanks, rackSize, values, jokerFull, moves, opts.attachMs || 1500));
+    var used = opts.allowRepeat ? null : boardWords(board);     // the game rejects words already played
+    var moves = genMoves(T, board, blank, rack, blanks, rackSize, values, jokerFull, K, used);
+    if (multi) moves = moves.concat(attach(T, board, blank, rack, blanks, rackSize, values, jokerFull, moves, opts.attachMs || 1500, used));
     moves.sort(function (x, y) { return y.score - x.score || x.n - y.n; });
-    return combine(moves, rack, blanks, rackSize, bingo, multi, maxOut, opts.nodeLimit || 600000);
+    return combine(moves, rack, blanks, rackSize, bingo, multi, maxOut, opts.nodeLimit || 600000, !!used);
+  }
+
+  // Every word (run of 2+ letters) currently on the board
+  function boardWords(board) {
+    var set = Object.create(null);
+    for (var o = 0; o < 2; o++) for (var line = 0; line < N; line++) {
+      var w = '';
+      for (var q = 0; q <= N; q++) {
+        var k = q < N ? board[o === 0 ? line * N + q : q * N + line] : -1;
+        if (k >= 0) w += ALPH[k];
+        else { if (w.length >= 2) set[w] = 1; w = ''; }
+      }
+    }
+    return set;
   }
 
   // All single-line moves (one main word plus its cross words) for a rack; top K per set of tiles used.
-  function genMoves(T, board, blank, rack, blanks, rackSize, values, jokerFull, K) {
+  function genMoves(T, board, blank, rack, blanks, rackSize, values, jokerFull, K, used) {
     function tv(k, bl) { return bl && !jokerFull ? 0 : values[k]; }
     var t, empty = true;
     for (t = 0; t < N * N; t++) if (board[t] >= 0) { empty = false; break; }
@@ -49771,6 +49789,13 @@ header h1 span { color: var(--muted); font-weight: 450; }
         } else main += v;
       }
       if (!tiles.length) return;
+      if (used) {                                      // no word already on the board, none twice
+        if (used[word]) return;
+        for (var u = 0; u < words.length; u++) {          // cross words (main word is added below)
+          if (used[words[u].w] || words[u].w === word) return;
+          for (var u2 = 0; u2 < u; u2++) if (words[u].w === words[u2].w) return;
+        }
+      }
       if (tiles.length === 1) {
         var sk = tiles[0].i + ':' + tiles[0].k + ':' + tiles[0].bl;
         if (singles[sk]) return;
@@ -49879,7 +49904,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
 
   // Score a set of new tiles laid in one turn from scratch: every run of 2+ letters containing a new tile
   // is a word (premium squares count for new tiles only). Returns null if any word is not in the dictionary.
-  function scoreTurn(T, board, blank, tiles, values, jokerFull) {
+  function scoreTurn(T, board, blank, tiles, values, jokerFull, used) {
     var nb = Int8Array.from(board), nbl = Uint8Array.from(blank), isNew = new Uint8Array(N * N);
     tiles.forEach(function (t) { nb[t.i] = t.k; nbl[t.i] = t.bl; isNew[t.i] = 1; });
     var words = [], spans = [], score = 0, covered = [new Uint8Array(N * N), new Uint8Array(N * N)];
@@ -49900,6 +49925,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
           }
           if (hasNew) {
             if (node <= 0 || !T.term[node]) return null;
+            if (used && (used[w] || words.some(function (x) { return x.w === w; }))) return null;
             words.push({ w: w, s: sum * wm }); score += sum * wm;
             spans.push({ o: o, l: line, a: p, b: e - 1 });
           }
@@ -49919,7 +49945,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
   // Tiles laid in one turn may also touch each other across rows and columns (e.g. ПЕНС in one row and
   // УК just above it, making УС down). Find such linked groups: lay a move, then look for moves that
   // attach to its new tiles, and rescore the whole group from scratch. Time-limited.
-  function attach(T, board, blank, rack, blanks, rackSize, values, jokerFull, moves, budgetMs) {
+  function attach(T, board, blank, rack, blanks, rackSize, values, jokerFull, moves, budgetMs, used) {
     var now = typeof performance !== 'undefined' ? function () { return performance.now(); } : Date.now;
     var t0 = now(), out = [], seen = Object.create(null);
     function sigOf(tiles) { return tiles.map(function (t) { return t.i + ':' + t.k + ':' + t.bl; }).sort().join(','); }
@@ -49929,14 +49955,14 @@ header h1 span { color: var(--muted); font-weight: 450; }
       var b2 = Int8Array.from(board), bl2 = Uint8Array.from(blank), r2 = Int8Array.from(rack), bk2 = blanks;
       base.tiles.forEach(function (t) { b2[t.i] = t.k; bl2[t.i] = t.bl; });
       base.use.forEach(function (k) { if (k === 32) bk2--; else r2[k]--; });
-      var next = genMoves(T, b2, bl2, r2, bk2, rackSize - base.n, values, jokerFull, 6);
+      var next = genMoves(T, b2, bl2, r2, bk2, rackSize - base.n, values, jokerFull, 6, used);
       var made = [];
       next.forEach(function (m) {
         if (!spansClash(base, m)) return;               // independent words are combined later anyway
         var tiles = base.tiles.concat(m.tiles), sig = sigOf(tiles);
         if (seen[sig]) return;
         seen[sig] = 1;
-        var sc = scoreTurn(T, board, blank, tiles, values, jokerFull);
+        var sc = scoreTurn(T, board, blank, tiles, values, jokerFull, used);
         if (!sc) return;
         var use = base.use.concat(m.use).sort(function (a, b) { return a - b; });
         var g = { score: sc.score, words: sc.words, spans: sc.spans, tiles: tiles, use: use, n: tiles.length, linked: true,
@@ -49972,7 +49998,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
 
   // Best turns: single words, plus (Эрудит rules) several independent words laid in one turn
   // from disjoint tiles. Branch and bound over moves in score order.
-  function combine(moves, rack, blanks, rackSize, bingo, multi, maxOut, nodeLimit) {
+  function combine(moves, rack, blanks, rackSize, bingo, multi, maxOut, nodeLimit, noRepeat) {
     var heap = [];                                   // min-heap of the best plays so far, by score
     function less(a, b) { return a.score < b.score || (a.score === b.score && a.parts.length > b.parts.length); }
     function offer(p) {
@@ -50021,7 +50047,10 @@ header h1 span { color: var(--muted); font-weight: 450; }
           if (total + m.score + g[remN - 1] + bonusOpt <= floor()) return;   // later moves score no more
           if (m.n > remN || !take(m)) continue;
           var ok = true;
-          for (var c = 0; c < chosen.length; c++) if (spansClash(chosen[c], m)) { ok = false; break; }
+          for (var c = 0; c < chosen.length && ok; c++) {
+            if (spansClash(chosen[c], m)) ok = false;
+            else if (noRepeat) for (var x = 0; x < m.words.length && ok; x++) for (var y = 0; y < chosen[c].words.length; y++) if (m.words[x].w === chosen[c].words[y].w) { ok = false; break; }
+          }
           if (ok) {
             chosen.push(m);
             if (chosen.length > 1) offer(makePlay(chosen.slice(), rackSize, bingo));
@@ -50417,7 +50446,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
 
   var st = { board: new Int8Array(N * N).fill(-1), blank: new Uint8Array(N * N), rack: '', sel: -1, dir: 0, focus: 'rack', moves: [], pick: -1, tab: 'keys', stale: false,
     unsure: {}, rackUnsure: [], scan: null };
-  var settings = { values: Object.assign({}, E.DEFAULT_VALUES), bingo: 15, extra: '', excluded: DEFAULT_EXCLUDED, multi: true, jokerFull: true };
+  var settings = { values: Object.assign({}, E.DEFAULT_VALUES), bingo: 15, extra: '', excluded: DEFAULT_EXCLUDED, multi: true, jokerFull: true, noRepeat: true };
   var T = null, RAW = null, cells = [];
   var LS_TPL = 'erudit-templates-v1', learned = { letters: {}, digits: {} }, bank = null;
 
@@ -50453,6 +50482,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     if (typeof s.excluded === 'string') settings.excluded = s.excluded;
     if (typeof s.multi === 'boolean') settings.multi = s.multi;
     if (typeof s.jokerFull === 'boolean') settings.jokerFull = s.jokerFull;
+    if (typeof s.noRepeat === 'boolean') settings.noRepeat = s.noRepeat;
   }
   function rebuildBank() {
     if (!window.EruditScan) return;
@@ -50637,7 +50667,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     $('solve').disabled = true;
     setTimeout(function () {
       var t0 = performance.now();
-      st.moves = E.solve(T, st.board, st.blank, st.rack, vals(), settings.bingo, { maxOut: 200, multi: settings.multi, jokerFull: settings.jokerFull });
+      st.moves = E.solve(T, st.board, st.blank, st.rack, vals(), settings.bingo, { maxOut: 200, multi: settings.multi, jokerFull: settings.jokerFull, allowRepeat: !settings.noRepeat });
       var ms = Math.round(performance.now() - t0);
       st.solved = true; st.stale = false;
       st.pick = st.moves.length ? 0 : -1;
@@ -50879,6 +50909,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     $('bingo').value = settings.bingo;
     $('multi').checked = settings.multi;
     $('jokerFull').checked = settings.jokerFull;
+    $('noRepeat').checked = settings.noRepeat;
     $('extra').value = settings.extra;
     $('excluded').value = settings.excluded;
     $('forget').textContent = 'Забыть выученные буквы';
@@ -50896,7 +50927,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
       if (!isNaN(v) && v >= 0) settings.values[ch] = v;
     });
     var b = parseInt($('bingo').value, 10); if (!isNaN(b) && b >= 0) settings.bingo = b;
-    settings.multi = $('multi').checked; settings.jokerFull = $('jokerFull').checked;
+    settings.multi = $('multi').checked; settings.jokerFull = $('jokerFull').checked; settings.noRepeat = $('noRepeat').checked;
     settings.extra = $('extra').value; settings.excluded = $('excluded').value;
     store(LS_SET, settings);
     $('sheet').classList.remove('open');
