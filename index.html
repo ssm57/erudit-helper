@@ -179,6 +179,10 @@ header h1 span { color: var(--muted); font-weight: 450; }
 @media (max-width: 480px) { header h1 span { display: none; } }
 @media (max-width: 420px) { .hbtn { font-size: 13px; padding: 6px 9px; } }
 
+#rank { display: flex; gap: 4px; flex: none; background: var(--panel); border-radius: 9px; padding: 3px; }
+#rank button { flex: 1; border: none; background: none; border-radius: 7px; padding: 7px 6px; font-size: 13.5px; color: var(--muted); }
+#rank button.on { background: var(--accent); color: #1c0e00; font-weight: 650; }
+
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -202,6 +206,10 @@ header h1 span { color: var(--muted); font-weight: 450; }
       <button id="tabMoves" type="button">Ходы</button>
     </div>
     <div id="status" aria-live="polite"></div>
+    <div id="rank" role="group" aria-label="Как упорядочить ходы" hidden>
+      <button id="rankScore" type="button">По моим очкам</button>
+      <button id="rankNet" type="button">С учётом соперника</button>
+    </div>
     <div id="keys"></div>
     <div id="moves" hidden></div>
   </div>
@@ -212,7 +220,6 @@ header h1 span { color: var(--muted); font-weight: 450; }
     <div class="row"><h2>Настройки</h2><button class="done" id="done" type="button">Готово</button></div>
     <section><h3>Очки за буквы</h3><div id="vals"></div></section>
     <section class="row"><label for="bingo" style="flex:1">Бонус за все 7 фишек за ход</label><input id="bingo" type="number" inputmode="numeric" min="0"></section>
-    <section class="row"><label for="defense" style="flex:1">Учитывать ответ соперника: не открывать ему выгодных ходов</label><input id="defense" type="checkbox"></section>
     <section class="row"><label for="multi" style="flex:1">Несколько слов за один ход (как в правилах Эрудита)</label><input id="multi" type="checkbox"></section>
     <section class="row"><label for="jokerFull" style="flex:1">Звёздочка приносит столько же очков, сколько буква</label><input id="jokerFull" type="checkbox"></section>
     <section class="row"><label for="noRepeat" style="flex:1">Не повторять слова, которые уже есть на поле</label><input id="noRepeat" type="checkbox"></section>
@@ -231,7 +238,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
       <h3>Как пользоваться</h3>
       <p>Скриншот: сделайте снимок экрана в игре и нажмите «Скриншот» — поле и ваши фишки прочитаются сами, а ходы посчитаются сразу. Последний ход соперника (тёмно-оранжевые фишки) остаётся на поле, а ваши выставленные, но не сыгранные фишки (светло-оранжевые) вернутся в руку. Звёздочка в углу фишки распознаётся как джокер. Буквы, в которых подсказчик не уверен, обведены красной рамкой: нажмите такую клетку и введите правильную букву. Исправления запоминаются, и с каждым скриншотом чтение точнее.</p>
       <p>Ходы: число слева — сколько очков даст весь ход. По правилам Эрудита за один ход можно выложить несколько слов, в том числе соприкасающихся (например, слово в одной строке и короткое слово над ним). Под ходом видно, сколько приносит каждое слово и бонус за все 7 фишек.</p>
-      <p>Ответ соперника: для лучших ходов подсказчик раздаёт сопернику случайные наборы из фишек, которых вы не видите, и ищет его лучший ответ. Ходы, которые открывают ему выгодные клетки, опускаются ниже. «Итог» — ваши очки минус ожидаемый ответ.</p>
+      <p>Ответ соперника: для лучших ходов подсказчик раздаёт сопернику случайные наборы из фишек, которых вы не видите, и ищет его лучший ответ. Ходы, которые открывают ему выгодные клетки, опускаются ниже. «Итог» — ваши очки минус ожидаемый ответ. Переключатель над списком ходов: «По моим очкам» или «С учётом соперника».</p>
       <p>Вручную: нажмите клетку поля и печатайте: курсор идёт вправо или вниз, повторное нажатие на ту же клетку меняет направление. Нажмите подставку, чтобы вводить свои фишки. ★ — звёздочка: на подставке добавляет джокер, на поле отмечает поставленную букву как звёздочку (0 очков). 3С и 2С — слово ×3 и ×2, 3Б и 2Б — буква ×3 и ×2. Всё работает без интернета; поле и настройки сохраняются в этом браузере.</p>
       <p>Чтобы подсказчик работал без интернета, откройте эту страницу в Chrome или Safari, нажмите «Поделиться» и выберите «На экран «Домой»». После этого он открывается с иконки и без сети.</p>
       <p id="dictInfo"></p>
@@ -51031,6 +51038,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     $('tabMoves').textContent = st.moves.length && !st.stale ? 'Ходы (' + st.moves.length + ')' : 'Ходы';
     $('keys').hidden = st.tab !== 'keys';
     $('moves').hidden = st.tab !== 'moves';
+    $('rank').hidden = st.tab !== 'moves';
   }
 
   function render() { renderBoard(); renderRack(); renderPanel(); renderMoves(); }
@@ -51119,7 +51127,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
         if (plays.length > 200) plays.length = 200;
       }
       st.moves = plays;
-      st.note = note || '';
+      st.note = note || ''; st.repliesDone = false;
       var ms = Math.round(performance.now() - t0);
       st.solved = true; st.stale = false;
       st.pick = st.moves.length ? 0 : -1;
@@ -51139,7 +51147,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     var token = evalToken, pool = E.unseenPool(st.board, st.blank, st.rack), size = Math.min(7, pool.length);
     if (!size || !T) return;
     var hands = E.sampleRacks(pool, REPLY_HANDS, size, 12345);
-    var cand = st.moves.slice(0, REPLY_CANDIDATES), j = 0, v = vals();
+    var cand = st.moves.slice().sort(byScore).slice(0, REPLY_CANDIDATES), j = 0, v = vals();
     var oopts = { maxOut: 1, multi: settings.multi, jokerFull: settings.jokerFull, allowRepeat: !settings.noRepeat, attachMs: 0, nodeLimit: 30000, perKey: 8 };
     function step() {
       if (token !== evalToken) return;                 // position changed meanwhile
@@ -51152,15 +51160,42 @@ header h1 span { color: var(--muted); font-weight: 450; }
         p.reply = sum / hands.length; p.net = p.score - p.reply;
       }
       if (j < cand.length) { status('Оцениваю ответ соперника: ' + j + ' из ' + cand.length + '…'); setTimeout(step, 0); return; }
-      var picked = st.moves[st.pick], wasTop = st.pick === 0;
-      cand.sort(function (a, b) { return b.net - a.net || b.score - a.score; });
-      st.moves = cand.concat(st.moves.slice(cand.length));
-      st.pick = wasTop || !picked ? 0 : st.moves.indexOf(picked);
-      render();
-      $('moves').scrollTop = 0;
-      status((st.note ? st.note + ' ' : '') + 'Первые ' + cand.length + ' ходов упорядочены по итогу: ваши очки минус ожидаемый лучший ответ соперника (по ' + hands.length + ' случайным наборам его фишек).');
+      st.repliesDone = true;
+      reorder();
+      status((st.note ? st.note + ' ' : '') + 'Итог = ваши очки минус ожидаемый ответ соперника.');
     }
     step();
+  }
+  function byScore(a, b) { return b.score - a.score || a.parts.length - b.parts.length; }
+  // order the list for the current mode: by points, or by points minus the opponent's expected reply
+  function reorder() {
+    var picked = st.moves[st.pick], wasTop = st.pick === 0;
+    var all = st.moves.slice().sort(byScore);
+    if (settings.defense && st.repliesDone) {
+      var done = all.filter(function (p) { return p.net !== undefined; }), rest = all.filter(function (p) { return p.net === undefined; });
+      done.sort(function (a, b) { return b.net - a.net || b.score - a.score; });
+      all = done.concat(rest);
+    }
+    st.moves = all;
+    st.pick = wasTop || !picked ? 0 : st.moves.indexOf(picked);
+    render();
+    $('moves').scrollTop = 0;
+  }
+  function setRanking(defense) {
+    if (settings.defense === defense) return;
+    settings.defense = defense; store(LS_SET, settings);
+    renderRank();
+    if (!st.moves.length || st.stale) return;
+    if (defense && !st.repliesDone) { evalToken++; checkReplies(); return; }
+    if (!defense) evalToken++;                          // stop a check in progress
+    reorder();
+    status(defense ? 'Ходы упорядочены с учётом ответа соперника.' : 'Ходы упорядочены по вашим очкам.');
+  }
+  function renderRank() {
+    $('rankScore').classList.toggle('on', !settings.defense);
+    $('rankNet').classList.toggle('on', settings.defense);
+    $('rankScore').setAttribute('aria-pressed', String(!settings.defense));
+    $('rankNet').setAttribute('aria-pressed', String(settings.defense));
   }
 
   function playMove(m) {
@@ -51356,6 +51391,8 @@ header h1 span { color: var(--muted); font-weight: 450; }
     });
 
     $('gear').addEventListener('click', openSheet);
+    $('rankScore').addEventListener('click', function () { setRanking(false); });
+    $('rankNet').addEventListener('click', function () { setRanking(true); });
     $('shotBtn').addEventListener('click', function () { $('shotInput').click(); });
     $('shotInput').addEventListener('change', function () {
       var f = this.files && this.files[0];
@@ -51405,7 +51442,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     $('noRepeat').checked = settings.noRepeat;
     $('two').checked = settings.two;
     $('jokerSwap').checked = settings.jokerSwap;
-    $('defense').checked = settings.defense;
+
     $('extra').value = settings.extra;
     $('excluded').value = settings.excluded;
     $('forget').textContent = 'Забыть выученные буквы';
@@ -51424,7 +51461,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     });
     var b = parseInt($('bingo').value, 10); if (!isNaN(b) && b >= 0) settings.bingo = b;
     settings.multi = $('multi').checked; settings.jokerFull = $('jokerFull').checked; settings.noRepeat = $('noRepeat').checked;
-    var twoWas = settings.two; settings.two = $('two').checked; settings.jokerSwap = $('jokerSwap').checked; settings.defense = $('defense').checked;
+    var twoWas = settings.two; settings.two = $('two').checked; settings.jokerSwap = $('jokerSwap').checked;
     settings.extra = $('extra').value; settings.excluded = $('excluded').value;
     store(LS_SET, settings);
     $('sheet').classList.remove('open');
@@ -51447,7 +51484,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
   loadSettings(); loadState();
   var lt = load(LS_TPL); if (lt && lt.letters) learned = lt;
   rebuildBank();
-  buildBoard(); buildKeys(); renderDirKey(); wire();
+  buildBoard(); buildKeys(); renderDirKey(); wire(); renderRank();
   render();
   status('Загружаю словарь…');
   setTimeout(function () {
