@@ -212,6 +212,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     <div class="row"><h2>Настройки</h2><button class="done" id="done" type="button">Готово</button></div>
     <section><h3>Очки за буквы</h3><div id="vals"></div></section>
     <section class="row"><label for="bingo" style="flex:1">Бонус за все 7 фишек за ход</label><input id="bingo" type="number" inputmode="numeric" min="0"></section>
+    <section class="row"><label for="defense" style="flex:1">Учитывать ответ соперника: не открывать ему выгодных ходов</label><input id="defense" type="checkbox"></section>
     <section class="row"><label for="multi" style="flex:1">Несколько слов за один ход (как в правилах Эрудита)</label><input id="multi" type="checkbox"></section>
     <section class="row"><label for="jokerFull" style="flex:1">Звёздочка приносит столько же очков, сколько буква</label><input id="jokerFull" type="checkbox"></section>
     <section class="row"><label for="noRepeat" style="flex:1">Не повторять слова, которые уже есть на поле</label><input id="noRepeat" type="checkbox"></section>
@@ -230,6 +231,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
       <h3>Как пользоваться</h3>
       <p>Скриншот: сделайте снимок экрана в игре и нажмите «Скриншот» — поле и ваши фишки прочитаются сами, а ходы посчитаются сразу. Последний ход соперника (тёмно-оранжевые фишки) остаётся на поле, а ваши выставленные, но не сыгранные фишки (светло-оранжевые) вернутся в руку. Звёздочка в углу фишки распознаётся как джокер. Буквы, в которых подсказчик не уверен, обведены красной рамкой: нажмите такую клетку и введите правильную букву. Исправления запоминаются, и с каждым скриншотом чтение точнее.</p>
       <p>Ходы: число слева — сколько очков даст весь ход. По правилам Эрудита за один ход можно выложить несколько слов, в том числе соприкасающихся (например, слово в одной строке и короткое слово над ним). Под ходом видно, сколько приносит каждое слово и бонус за все 7 фишек.</p>
+      <p>Ответ соперника: для лучших ходов подсказчик раздаёт сопернику случайные наборы из фишек, которых вы не видите, и ищет его лучший ответ. Ходы, которые открывают ему выгодные клетки, опускаются ниже. «Итог» — ваши очки минус ожидаемый ответ.</p>
       <p>Вручную: нажмите клетку поля и печатайте: курсор идёт вправо или вниз, повторное нажатие на ту же клетку меняет направление. Нажмите подставку, чтобы вводить свои фишки. ★ — звёздочка: на подставке добавляет джокер, на поле отмечает поставленную букву как звёздочку (0 очков). 3С и 2С — слово ×3 и ×2, 3Б и 2Б — буква ×3 и ×2. Всё работает без интернета; поле и настройки сохраняются в этом браузере.</p>
       <p>Чтобы подсказчик работал без интернета, откройте эту страницу в Chrome или Safari, нажмите «Поделиться» и выберите «На экран «Домой»». После этого он открывается с иконки и без сети.</p>
       <p id="dictInfo"></p>
@@ -50134,7 +50136,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     if (!rackSize) return [];
     var used = opts.allowRepeat ? null : boardWords(board);     // the game rejects words already played
     var moves = genMoves(T, board, blank, rack, blanks, rackSize, values, jokerFull, K, used);
-    if (multi) moves = moves.concat(attach(T, board, blank, rack, blanks, rackSize, values, jokerFull, moves, opts.attachMs || 1500, used));
+    if (multi && opts.attachMs !== 0) moves = moves.concat(attach(T, board, blank, rack, blanks, rackSize, values, jokerFull, moves, opts.attachMs || 1500, used));
     moves.sort(function (x, y) { return y.score - x.score || x.n - y.n; });
     return combine(moves, rack, blanks, rackSize, bingo, multi, maxOut, opts.nodeLimit || 600000, !!used);
   }
@@ -50472,7 +50474,30 @@ header h1 span { color: var(--muted); font-weight: 450; }
       });
   }
 
-  var api = { N: N, ALPH: ALPH, DEFAULT_VALUES: DEFAULT_VALUES, LM: LM, WM: WM, normalize: normalize, buildTrie: buildTrie, isWord: isWord, solve: solve };
+  // Tile set of Эрудит (128 letters + 3 jokers); used to guess what the opponent may hold
+  var COUNTS = { а:10,б:3,в:5,г:3,д:5,е:9,ж:2,з:2,и:8,й:4,к:6,л:4,м:5,н:8,о:10,п:6,р:6,с:6,т:5,у:3,ф:1,х:2,ц:1,ч:2,ш:1,щ:1,ъ:1,ы:2,ь:2,э:1,ю:1,я:3,'*':3 };
+  // Tiles not visible to the player: full set minus the board minus the player's hand
+  function unseenPool(board, blank, rackStr) {
+    var left = Object.assign({}, COUNTS), i;
+    for (i = 0; i < N * N; i++) if (board[i] >= 0) { var key = blank[i] ? '*' : ALPH[board[i]]; if (left[key] > 0) left[key]--; }
+    for (i = 0; i < rackStr.length; i++) if (left[rackStr[i]] > 0) left[rackStr[i]]--;
+    var pool = [];
+    Object.keys(left).forEach(function (k) { for (var j = 0; j < left[k]; j++) pool.push(k); });
+    return pool;
+  }
+  // n random hands of `size` tiles from the pool (seeded, so repeated searches agree)
+  function sampleRacks(pool, n, size, seed) {
+    var a = seed >>> 0, out = [];
+    function rnd() { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+    for (var r = 0; r < n; r++) {
+      var p = pool.slice(), hand = '';
+      for (var j = 0; j < size && p.length; j++) hand += p.splice(Math.floor(rnd() * p.length), 1)[0];
+      out.push(hand);
+    }
+    return out;
+  }
+
+  var api = { unseenPool: unseenPool, sampleRacks: sampleRacks, N: N, ALPH: ALPH, DEFAULT_VALUES: DEFAULT_VALUES, LM: LM, WM: WM, normalize: normalize, buildTrie: buildTrie, isWord: isWord, solve: solve };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Erudit = api;
 })(this);
 
@@ -50846,7 +50871,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
 
   var st = { board: new Int8Array(N * N).fill(-1), blank: new Uint8Array(N * N), rack: '', sel: -1, dir: 0, focus: 'rack', moves: [], pick: -1, tab: 'keys', stale: false,
     unsure: {}, rackUnsure: [], scan: null };
-  var settings = { values: Object.assign({}, E.DEFAULT_VALUES), bingo: 15, extra: '', excluded: DEFAULT_EXCLUDED, multi: true, jokerFull: true, noRepeat: true, two: true, jokerSwap: true };
+  var settings = { values: Object.assign({}, E.DEFAULT_VALUES), bingo: 15, extra: '', excluded: DEFAULT_EXCLUDED, multi: true, jokerFull: true, noRepeat: true, two: true, jokerSwap: true, defense: true };
   var T = null, RAW = null, cells = [];
   var LS_TPL = 'erudit-templates-v1', learned = { letters: {}, digits: {} }, bank = null;
 
@@ -50885,6 +50910,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     if (typeof s.noRepeat === 'boolean') settings.noRepeat = s.noRepeat;
     if (typeof s.two === 'boolean') settings.two = s.two;
     if (typeof s.jokerSwap === 'boolean') settings.jokerSwap = s.jokerSwap;
+    if (typeof s.defense === 'boolean') settings.defense = s.defense;
   }
   function rebuildBank() {
     if (!window.EruditScan) return;
@@ -50978,6 +51004,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     }
     meta.push('фишки: ' + used);
     if (p.swap) meta.unshift('сначала обменяйте ★ на поле на свою ' + p.swap.ch.toUpperCase());
+    if (p.reply !== undefined) meta.unshift('ответ соперника ≈\u00a0' + Math.round(p.reply) + ', итог ' + (p.net >= 0 ? '+' : '−') + Math.abs(Math.round(p.net)));
     var on = idx === st.pick, acts = '';
     if (on) {
       var seen = {}, chips = '';
@@ -51010,7 +51037,9 @@ header h1 span { color: var(--muted); font-weight: 450; }
   function status(t) { $('status').textContent = t; }
 
   // ---------- editing ----------
+  var evalToken = 0;
   function changed() {
+    evalToken++;
     if (st.moves.length) { st.stale = true; st.pick = -1; }
     saveState();
   }
@@ -51064,6 +51093,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
 
   // ---------- solving ----------
   function solve(auto, note) {
+    evalToken++;
     if (auto !== true) confirmScan();
     if (!T || !st.rack.length) { if (note) status(note); return; }
     status('Ищу ходы…');
@@ -51089,18 +51119,52 @@ header h1 span { color: var(--muted); font-weight: 450; }
         if (plays.length > 200) plays.length = 200;
       }
       st.moves = plays;
+      st.note = note || '';
       var ms = Math.round(performance.now() - t0);
       st.solved = true; st.stale = false;
       st.pick = st.moves.length ? 0 : -1;
       st.tab = 'moves';
       render();
       $('moves').scrollTop = 0;
+      if (settings.defense && st.moves.length) setTimeout(checkReplies, 40);
       status((note ? note + ' ' : '') + (st.moves.length
         ? (st.moves.length >= 200 ? 'Показаны 200 лучших ходов' : 'Найдено ходов: ' + st.moves.length) + (note ? '.' : ' (' + ms + ' мс). Выбранный ход виден на поле.')
         : 'Ходов не найдено.'));
     }, 30);
   }
+  // Guess how well the opponent can answer each of the best turns: deal them random hands from the tiles
+  // the player can't see, find their best reply on the board after the turn, and rank by points minus reply.
+  var REPLY_CANDIDATES = 30, REPLY_HANDS = 16;
+  function checkReplies() {
+    var token = evalToken, pool = E.unseenPool(st.board, st.blank, st.rack), size = Math.min(7, pool.length);
+    if (!size || !T) return;
+    var hands = E.sampleRacks(pool, REPLY_HANDS, size, 12345);
+    var cand = st.moves.slice(0, REPLY_CANDIDATES), j = 0, v = vals();
+    var oopts = { maxOut: 1, multi: settings.multi, jokerFull: settings.jokerFull, allowRepeat: !settings.noRepeat, attachMs: 0, nodeLimit: 30000, perKey: 8 };
+    function step() {
+      if (token !== evalToken) return;                 // position changed meanwhile
+      var t0 = performance.now();
+      while (j < cand.length && performance.now() - t0 < 50) {
+        var p = cand[j++], b2 = Int8Array.from(st.board), bl2 = Uint8Array.from(st.blank), sum = 0;
+        if (p.swap) bl2[p.swap.i] = 0;
+        p.tiles.forEach(function (x) { b2[x.i] = x.k; bl2[x.i] = x.bl; });
+        hands.forEach(function (h) { var r = E.solve(T, b2, bl2, h, v, settings.bingo, oopts); sum += r.length ? r[0].score : 0; });
+        p.reply = sum / hands.length; p.net = p.score - p.reply;
+      }
+      if (j < cand.length) { status('Оцениваю ответ соперника: ' + j + ' из ' + cand.length + '…'); setTimeout(step, 0); return; }
+      var picked = st.moves[st.pick], wasTop = st.pick === 0;
+      cand.sort(function (a, b) { return b.net - a.net || b.score - a.score; });
+      st.moves = cand.concat(st.moves.slice(cand.length));
+      st.pick = wasTop || !picked ? 0 : st.moves.indexOf(picked);
+      render();
+      $('moves').scrollTop = 0;
+      status((st.note ? st.note + ' ' : '') + 'Первые ' + cand.length + ' ходов упорядочены по итогу: ваши очки минус ожидаемый лучший ответ соперника (по ' + hands.length + ' случайным наборам его фишек).');
+    }
+    step();
+  }
+
   function playMove(m) {
+    evalToken++;
     confirmScan();
     if (m.swap) { st.blank[m.swap.i] = 0; st.rack = st.rack.replace(m.swap.ch, '*'); }
     var rack = st.rack.split('');
@@ -51341,6 +51405,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     $('noRepeat').checked = settings.noRepeat;
     $('two').checked = settings.two;
     $('jokerSwap').checked = settings.jokerSwap;
+    $('defense').checked = settings.defense;
     $('extra').value = settings.extra;
     $('excluded').value = settings.excluded;
     $('forget').textContent = 'Забыть выученные буквы';
@@ -51359,7 +51424,7 @@ header h1 span { color: var(--muted); font-weight: 450; }
     });
     var b = parseInt($('bingo').value, 10); if (!isNaN(b) && b >= 0) settings.bingo = b;
     settings.multi = $('multi').checked; settings.jokerFull = $('jokerFull').checked; settings.noRepeat = $('noRepeat').checked;
-    var twoWas = settings.two; settings.two = $('two').checked; settings.jokerSwap = $('jokerSwap').checked;
+    var twoWas = settings.two; settings.two = $('two').checked; settings.jokerSwap = $('jokerSwap').checked; settings.defense = $('defense').checked;
     settings.extra = $('extra').value; settings.excluded = $('excluded').value;
     store(LS_SET, settings);
     $('sheet').classList.remove('open');
