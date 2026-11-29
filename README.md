@@ -10,6 +10,7 @@ On iPhone (Chrome or Safari): open the link once while online, tap Share, then "
 - Or enter the board by tapping squares and typing; enter your tiles on the rack; press «Найти ходы».
 - **Several words per turn** (Эрудит rules): it combines independent words that use different tiles, shows the turn's total with each word's points and the 15-point bonus for using all 7 tiles.
 - Moves are ranked by score using the standard board premiums and Эрудит letter values (editable in «Настройки»), with a 15-point bonus for using all 7 tiles.
+- Options matching the game's settings: two-letter words, taking a joker from the board with your own letter (обмен звёздочки), and no repeated words.
 - Words the game rejects can be excluded with one tap; missing words can be added in settings.
 
-The noun list comes from [Russian-Nouns](https://github.com/Harrix/Russian-Nouns) by Anton Sergienko (MIT License, see `DICTIONARY-LICENSE.md`).
+The noun list comes from [Russian-Nouns](https://github.com/Harrix/Russian-Nouns) by Anton Sergienko (MIT License, see `DICTIONARY-LICENSE.md`). About 400 nouns missing from it were added from the headwords of Ozhegov's dictionary (as published in [ozhegov-dict](https://github.com/Layerex/ozhegov-dict)), since the game uses Ozhegov.
